@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prep Tracker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --todo-bg: #f1f5f9;
+      --todo-text: #475569;
+      --prog-bg: #dbeafe;
+      --prog-text: #1d4ed8;
+      --stuck-bg: #fee2e2;
+      --stuck-text: #b91c1c;
+      --done-bg: #dcfce7;
+      --done-text: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .badge.demo {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: #f1f5f9; }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover { background: var(--primary-hover); }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .day-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .day-tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+    }
+
+    .day-tab.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+
+    .stats {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .add-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    .add-bar input {
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .add-bar input:focus { border-color: var(--primary); }
+
+    .add-bar .day-input { width: 120px; }
+    .add-bar .task-input { flex: 1; min-width: 220px; }
+
+    .day-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .day-progress {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfcfd;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .col-task { width: 42%; }
+    .col-status { width: 17%; }
+    .col-comments { width: 41%; }
+
+    .task-cell {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .task-text.done {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      padding: 0 5px;
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
+    .delete-btn:hover {
+      background: transparent;
+      color: #dc2626;
+    }
+
+    select.status-select {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      outline: none;
+      width: 100%;
+      max-width: 130px;
+    }
+
+    select.status-todo { background: var(--todo-bg); color: var(--todo-text); }
+    select.status-inprogress { background: var(--prog-bg); color: var(--prog-text); }
+    select.status-stuck { background: var(--stuck-bg); color: var(--stuck-text); }
+    select.status-done { background: var(--done-bg); color: var(--done-text); }
+
+    .comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .comment-item {
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 0.83rem;
+    }
+
+    .comment-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .comment-author {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .comment-form input {
+      flex: 1;
+      font: inherit;
+      font-size: 0.82rem;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .comment-form input:focus { border-color: var(--primary); }
+
+    .comment-form button {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; }
+    .toast.error { background: #b91c1c; }
+
+    /* Setup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 22px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .modal p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 720px) {
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tr {
+        border-bottom: 1px solid var(--border);
+        padding: 12px 14px;
+      }
+      td {
+        padding: 4px 0;
+        border: none;
+        width: 100% !important;
+      }
+      select.status-select { max-width: 150px; margin: 4px 0 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>Prep Tracker</h1>
+        <span id="roleBadge" class="badge">Not Connected</span>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn">Refresh</button>
+        <button id="settingsBtn">Settings</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div id="dayTabs" class="day-tabs"></div>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <form id="addTaskForm" class="add-bar" style="display: none;">
+      <input id="newDay" class="day-input" list="dayOptions" placeholder="Day 03" required />
+      <datalist id="dayOptions"></datalist>
+      <input id="newTask" class="task-input" placeholder="Add a new task..." required />
+      <button type="submit" class="primary">+ Add Task</button>
+    </form>
+
+    <main id="board"></main>
+  </div>
+
+  <!-- One-time Setup Modal -->
+  <div id="setupModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Connect to GitHub</h2>
+      <p>Saved only in your browser. Use a Fine-Grained Token with Read &amp; Write access to the private data repo.</p>
+      <form id="setupForm">
+        <div class="field">
+          <label for="cfgRole">Your Role</label>
+          <select id="cfgRole">
+            <option value="Akanksha">Akanksha</option>
+            <option value="Mentor">Mentor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgOwner">GitHub Username</label>
+          <input id="cfgOwner" placeholder="e.g. your-username" required />
+        </div>
+        <div class="field">
+          <label for="cfgRepo">Private Data Repo Name</label>
+          <input id="cfgRepo" placeholder="e.g. akanksha-prep-data" required />
+        </div>
+        <div class="field">
+          <label for="cfgToken">GitHub Personal Access Token</label>
+          <input id="cfgToken" type="password" placeholder="github_pat_..." required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="demoBtn">Try Demo Mode</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="cancelModalBtn" style="display:none;">Cancel</button>
+            <button type="submit" class="primary">Save &amp; Connect</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CONFIG_KEY = "prep_tracker_config_v1";
+    const DEMO_DATA_KEY = "prep_tracker_demo_v1";
+    const STATUSES = ["To Do", "In Progress", "Stuck", "Done"];
+
+    const DEFAULT_DEMO_DATA = {
+      days: [
+        {
+          day: "Day 01",
+          tasks: [
+            { id: "d1-1", task: "DSA (55 min): Second-largest distinct element & print each duplicate once", status: "To Do", comments: [] },
+            { id: "d1-2", task: "SQL (45 min): 6 queries on Employee table (SELECT, WHERE, ORDER BY, GROUP BY, HAVING)", status: "To Do", comments: [] },
+            { id: "d1-3", task: "English (20 min): Self-introduction — 5 cue points & 2 recordings", status: "To Do", comments: [] },
+            { id: "d1-4", task: "MERN Project (60 min): 90s pitch, architecture diagram, 8 Q&A & follow-up drill", status: "To Do", comments: [] },
+            { id: "d1-5", task: "NOMA Mini-project (35 min): 60-90s pitch, 8 Q&A & method comparison table", status: "To Do", comments: [] },
+            { id: "d1-6", task: "Mock Interview + Reflection (30 min): Mock round, follow-ups, scores & 3 weak areas", status: "To Do", comments: [] }
+          ]
+        },
+        {
+          day: "Day 02",
+          tasks: [
+            { id: "d2-1", task: "DSA (60 min): Two Sum & Move Zeroes (target O(n) time)", status: "To Do", comments: [] },
+            { id: "d2-2", task: "SQL (45 min): 4 queries on Customers & Orders (INNER JOIN, LEFT JOIN, GROUP BY)", status: "To Do", comments: [] },
+            { id: "d2-3", task: "English (20 min): Explain a technical concept simply — 5 cue words & 2 recordings", status: "To Do", comments: [] },
+            { id: "d2-4", task: "MERN Project (55 min): Trace one real feature end-to-end (UI -> API -> DB) & diagram", status: "To Do", comments: [] },
+            { id: "d2-5", task: "NOMA Mini-project (35 min): Method table, 4 explanations & verify facts from report", status: "To Do", comments: [] },
+            { id: "d2-6", task: "Mock Interview + Reflection (30 min): Mock round, follow-ups, scores & 3 gaps for Day 03", status: "To Do", comments: [] }
+          ]
+        }
+      ]
+    };
+
+    let config = loadConfig();
+    let appData = { days: [] };
+    let selectedDay = "All";
+    let isSaving = false;
+
+    const boardEl = document.getElementById("board");
+    const dayTabsEl = document.getElementById("dayTabs");
+    const statsEl = document.getElementById("stats");
+    const roleBadgeEl = document.getElementById("roleBadge");
+    const addTaskForm = document.getElementById("addTaskForm");
+    const setupModal = document.getElementById("setupModal");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { toastEl.className = "toast"; }, 2600);
+    }
+
+    function loadConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CONFIG_KEY));
+      } catch {
+        return null;
+      }
+    }
+
+    function saveConfig(cfg) {
+      config = cfg;
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    }
+
+    // UTF-8 safe Base64 helpers (handles arrows, dashes, emojis cleanly)
+    function encodeBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function decodeBase64(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function nowLabel() {
+      const d = new Date();
+      return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + ", " +
+             d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function fetchRemote() {
+      if (config.demo) {
+        const stored = localStorage.getItem(DEMO_DATA_KEY);
+        const data = stored ? JSON.parse(stored) : structuredClone(DEFAULT_DEMO_DATA);
+        return { data, sha: null };
+      }
+
+      const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/data.json?t=${Date.now()}`;
+      const res = await fetch(url, {
+        cache: "no-store",
+        headers: {
+          "Authorization": `Bearer ${config.token}`,
+          "Accept": "application/vnd.github+json"
+        }
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub error (${res.status})`);
+      }
+
+      const file = await res.json();
+      const parsed = JSON.parse(decodeBase64(file.content));
+      return { data: parsed, sha: file.sha };
+    }
+
+    // Safe atomic update: fetch latest -> apply mutation -> PUT with latest sha
+    async function mutateAndSave(mutator, commitMsg) {
+      if (isSaving) return;
+      isSaving = true;
+      try {
+        const latest = await fetchRemote();
+        mutator(latest.data);
+
+        if (config.demo) {
+          localStorage.setItem(DEMO_DATA_KEY, JSON.stringify(latest.data));
+          appData = latest.data;
+          render();
+          showToast("Saved (Demo Mode)");
+          return;
+        }
+
+        const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/data.json`;
+        const body = {
+          message: commitMsg,
+          content: encodeBase64(JSON.stringify(latest.data, null, 2)),
+          sha: latest.sha
+        };
+
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${config.token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Save failed (${res.status})`);
+        }
+
+        appData = latest.data;
+        render();
+        showToast("Saved");
+      } catch (e) {
+        showToast(e.message, true);
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    async function loadBoard() {
+      if (!config) {
+        openModal(false);
+        return;
+      }
+      updateHeaderUI();
+      boardEl.innerHTML = `<div class="empty-state">Loading tasks...</div>`;
+      try {
+        const { data } = await fetchRemote();
+        appData = data;
+        render();
+      } catch (e) {
+        boardEl.innerHTML = `<div class="empty-state">Could not load data.json: ${escapeHtml(e.message)}<br/><br/>Check Settings or verify data.json exists in your repo.</div>`;
+        showToast(e.message, true);
+      }
+    }
+
+    function updateHeaderUI() {
+      if (config.demo) {
+        roleBadgeEl.textContent = `${config.role} · Demo`;
+        roleBadgeEl.className = "badge demo";
+      } else {
+        roleBadgeEl.textContent = config.role;
+        roleBadgeEl.className = "badge";
+      }
+      addTaskForm.style.display = config.role === "Mentor" ? "flex" : "none";
+    }
+
+    function statusClass(status) {
+      if (status === "In Progress") return "status-inprogress";
+      if (status === "Stuck") return "status-stuck";
+      if (status === "Done") return "status-done";
+      return "status-todo";
+    }
+
+    function render() {
+      const days = appData.days || [];
+
+      // Update datalist for Mentor's Add Task bar
+      const dayOptions = document.getElementById("dayOptions");
+      dayOptions.innerHTML = days.map(d => `<option value="${escapeHtml(d.day)}"></option>`).join("");
+
+      // Tabs
+      const tabNames = ["All", ...days.map(d => d.day)];
+      if (!tabNames.includes(selectedDay)) selectedDay = "All";
+
+      dayTabsEl.innerHTML = tabNames.map(name => `
+        <button class="day-tab ${selectedDay === name ? "active" : ""}" data-day="${escapeHtml(name)}">
+          ${escapeHtml(name)}
+        </button>
+      `).join("");
+
+      dayTabsEl.querySelectorAll(".day-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedDay = btn.dataset.day;
+          render();
+        });
+      });
+
+      // Overall stats
+      const allTasks = days.flatMap(d => d.tasks || []);
+      const doneCount = allTasks.filter(t => t.status === "Done").length;
+      statsEl.textContent = `${doneCount} / ${allTasks.length} Done`;
+
+      const visibleDays = selectedDay === "All" ? days : days.filter(d => d.day === selectedDay);
+      if (!visibleDays.length) {
+        boardEl.innerHTML = `<div class="empty-state">No tasks yet.</div>`;
+        return;
+      }
+
+      boardEl.innerHTML = visibleDays.map(dayObj => {
+        const tasks = dayObj.tasks || [];
+        const dayDone = tasks.filter(t => t.status === "Done").length;
+
+        const rows = tasks.map(t => {
+          const commentsHtml = (t.comments || []).map(c => `
+            <div class="comment-item">
+              <div class="comment-meta">
+                <span class="comment-author">${escapeHtml(c.by)}</span>
+                <span>${escapeHtml(c.at || "")}</span>
+              </div>
+              <div>${escapeHtml(c.text)}</div>
+            </div>
+          `).join("");
+
+          const statusOptions = STATUSES.map(s =>
+            `<option value="${s}" ${t.status === s ? "selected" : ""}>${s}</option>`
+          ).join("");
+
+          const deleteBtn = config.role === "Mentor"
+            ? `<button class="delete-btn" title="Delete task" data-del="${escapeHtml(t.id)}" data-day="${escapeHtml(dayObj.day)}">&times;</button>`
+            : "";
+
+          return `
+            <tr>
+              <td class="col-task">
+                <div class="task-cell">
+                  <span class="task-text ${t.status === "Done" ? "done" : ""}">${escapeHtml(t.task)}</span>
+                  ${deleteBtn}
+                </div>
+              </td>
+              <td class="col-status">
+                <select class="status-select ${statusClass(t.status)}" data-status-id="${escapeHtml(t.id)}" data-day="${escapeHtml(dayObj.day)}">
+                  ${statusOptions}
+                </select>
+              </td>
+              <td class="col-comments">
+                ${commentsHtml ? `<div class="comments-list">${commentsHtml}</div>` : ""}
+                <form class="comment-form" data-comment-id="${escapeHtml(t.id)}" data-day="${escapeHtml(dayObj.day)}">
+                  <input type="text" placeholder="Add a comment..." required />
+                  <button type="submit">Post</button>
+                </form>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <section class="day-section">
+            <div class="day-header">
+              <span>${escapeHtml(dayObj.day)}</span>
+              <span class="day-progress">${dayDone} / ${tasks.length} Done</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-task">Task</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-comments">Comments</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </section>
+        `;
+      }).join("");
+
+      bindRowEvents();
+    }
+
+    function bindRowEvents() {
+      // Status change
+      boardEl.querySelectorAll("select[data-status-id]").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const taskId = sel.dataset.statusId;
+          const dayName = sel.dataset.day;
+          const newStatus = sel.value;
+          mutateAndSave(data => {
+            const d = data.days.find(x => x.day === dayName);
+            const t = d && d.tasks.find(x => x.id === taskId);
+            if (t) t.status = newStatus;
+          }, `${config.role}: marked ${taskId} as ${newStatus}`);
+        });
+      });
+
+      // Add comment
+      boardEl.querySelectorAll("form[data-comment-id]").forEach(form => {
+        form.addEventListener("submit", e => {
+          e.preventDefault();
+          const input = form.querySelector("input");
+          const text = input.value.trim();
+          if (!text) return;
+          const taskId = form.dataset.commentId;
+          const dayName = form.dataset.day;
+          input.value = "";
+          mutateAndSave(data => {
+            const d = data.days.find(x => x.day === dayName);
+            const t = d && d.tasks.find(x => x.id === taskId);
+            if (t) {
+              if (!t.comments) t.comments = [];
+              t.comments.push({ by: config.role, text, at: nowLabel() });
+            }
+          }, `${config.role}: commented on ${taskId}`);
+        });
+      });
+
+      // Delete task (Mentor only)
+      boardEl.querySelectorAll("button[data-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!confirm("Delete this task?")) return;
+          const taskId = btn.dataset.del;
+          const dayName = btn.dataset.day;
+          mutateAndSave(data => {
+            const d = data.days.find(x => x.day === dayName);
+            if (d) d.tasks = d.tasks.filter(x => x.id !== taskId);
+            data.days = data.days.filter(x => x.tasks.length > 0);
+          }, `Mentor: deleted task ${taskId}`);
+        });
+      });
+    }
+
+    // Add task (Mentor only)
+    addTaskForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const dayVal = document.getElementById("newDay").value.trim();
+      const taskVal = document.getElementById("newTask").value.trim();
+      if (!dayVal || !taskVal) return;
+
+      document.getElementById("newTask").value = "";
+      mutateAndSave(data => {
+        if (!data.days) data.days = [];
+        let dayObj = data.days.find(d => d.day.toLowerCase() === dayVal.toLowerCase());
+        if (!dayObj) {
+          dayObj = { day: dayVal, tasks: [] };
+          data.days.push(dayObj);
+        }
+        dayObj.tasks.push({
+          id: "t-" + Date.now(),
+          task: taskVal,
+          status: "To Do",
+          comments: []
+        });
+      }, `Mentor: added task to ${dayVal}`);
+    });
+
+    function openModal(allowCancel = true) {
+      cancelModalBtn.style.display = allowCancel ? "inline-block" : "none";
+      if (config) {
+        document.getElementById("cfgRole").value = config.role || "Akanksha";
+        document.getElementById("cfgOwner").value = config.owner || "";
+        document.getElementById("cfgRepo").value = config.repo || "";
+        document.getElementById("cfgToken").value = config.token || "";
+      }
+      setupModal.classList.remove("hidden");
+    }
+
+    document.getElementById("setupForm").addEventListener("submit", e => {
+      e.preventDefault();
+      saveConfig({
+        role: document.getElementById("cfgRole").value,
+        owner: document.getElementById("cfgOwner").value.trim(),
+        repo: document.getElementById("cfgRepo").value.trim(),
+        token: document.getElementById("cfgToken").value.trim(),
+        demo: false
+      });
+      setupModal.classList.add("hidden");
+      loadBoard();
+    });
+
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      saveConfig({
+        role: document.getElementById("cfgRole").value,
+        owner: "",
+        repo: "",
+        token: "",
+        demo: true
+      });
+      setupModal.classList.add("hidden");
+      loadBoard();
+    });
+
+    cancelModalBtn.addEventListener("click", () => setupModal.classList.add("hidden"));
+    document.getElementById("settingsBtn").addEventListener("click", () => openModal(Boolean(config)));
+    document.getElementById("refreshBtn").addEventListener("click", loadBoard);
+
+    loadBoard();
+  </script>
+</body>
+</html>
